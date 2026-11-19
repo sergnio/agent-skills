@@ -13,7 +13,8 @@ know?").
 - **Every link is checked.** `scripts/check-evidence.mjs` loads each link, fails 404s, "page not
   found" pages, bot-check walls, and missing `#anchors`, and confirms each quote appears on the
   page. Pages that need JavaScript (such as Apple's developer docs) are rendered in a headless
-  browser.
+  browser. Where the shell has no web access, the agent reads pages through WebFetch instead and
+  says so.
 - **Honest verdicts.** Confirmed, Refuted, Partly true, or Unproven, with what the evidence
   doesn't prove and anything left unverified listed separately.
 - **Live proof on request.** For claims about what running software does, the agent offers

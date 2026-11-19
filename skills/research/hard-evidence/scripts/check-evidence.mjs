@@ -14,7 +14,7 @@ Usage:
 receipts.json is an array of { "url": "...", "quote": "..." }. "quote" is optional:
 without it only the link is checked. Each receipt passes when the page loads
 (no HTTP error, no "page not found" page), its #anchor exists, and every part of
-the quote (split on "..." or "…") appears on the page in order. Whitespace,
+the quote (split on "...", "…", or "[…]") appears on the page in order. Whitespace,
 case, curly quotes, and dash styles are normalized before matching.
 
 --dump prints the page text the checker sees, so quotes can be copied verbatim.
@@ -33,6 +33,7 @@ const SOFT_404 =
   /\b(404|page not found|not found|page (does not|doesn['’]t) exist|no longer (exists|available)|page unavailable|we can['’]t find)\b/i;
 const BLOCKED = /just a moment|attention required|access denied|captcha|bot manager|are you a robot|verify you are human|enable javascript/i;
 const THIN_TEXT = 400;
+const NO_CONNECTION = 'if every link fails like this, this shell has no web access';
 const GITHUB_LINES = /^https:\/\/github\.com\/([^/]+\/[^/]+)\/blob\/([^#]+)#L(\d+)(?:-L(\d+))?$/;
 
 /** Prints an error prefixed with the script name and exits non-zero. */
@@ -64,6 +65,7 @@ export function normalize(text) {
     .replace(/[\u2018\u2019\u201a\u201b\u2032]/g, "'")
     .replace(/[\u201c\u201d\u201e\u201f\u2033]/g, '"')
     .replace(/[\u2010-\u2015\u2212]/g, '-')
+    .replace(/\s*-+\s*/g, '-')
     .replace(/\*+/g, '')
     .replace(/[\u2022\u2023\u25aa\u25e6]/g, ' ')
     .replace(/\s+/g, ' ')
@@ -75,7 +77,7 @@ export function normalize(text) {
 export function containsQuote(text, quote) {
   const haystack = normalize(text);
   let from = 0;
-  for (const part of quote.split(/\.\.\.|…|\[\.\.\.\]/)) {
+  for (const part of quote.split(/\[(?:\.\.\.|…)\]|\.\.\.|…/)) {
     const needle = normalize(part).replace(/^[\s"'.,;:]+|[\s"'.,;:]+$/g, '');
     if (!needle) continue;
     const at = haystack.indexOf(needle, from);
@@ -265,15 +267,15 @@ async function renderPage(url, fromDir) {
 
 /** Lists why a loaded page fails to support the receipt; empty when it passes. */
 function problemsWith(page, receipt) {
-  if (page.error && !page.text) return [page.error];
+  if (page.error && !page.text) return [`can't connect (${page.error}); ${NO_CONNECTION}`];
   const label = `${page.title ?? ''} | ${page.heading ?? ''}`;
   const botCheck = 'blocked by a bot check; open it in a real browser and check by hand';
-  if (page.status === 403 && BLOCKED.test(label)) return [`HTTP 403: ${botCheck}`];
+  if (BLOCKED.test(label)) return [page.status >= 400 ? `HTTP ${page.status}: ${botCheck}` : botCheck];
   if (page.status === 429 || page.status === 503) return [`HTTP ${page.status}: the site is rate limiting or overloaded; wait a minute and rerun`];
   if (page.status >= 400 || page.status === 0) return [`HTTP ${page.status || 'error'}`];
   const problems = [];
   if (SOFT_404.test(label) && page.text.length < 5000) problems.push(`looks like a "not found" page (${label.trim()})`);
-  if (BLOCKED.test(label) || (BLOCKED.test(page.text) && page.text.length < THIN_TEXT)) problems.push(botCheck);
+  if (BLOCKED.test(page.text) && page.text.length < THIN_TEXT) problems.push(botCheck);
   const { anchor, textFragment } = fragmentOf(receipt.url);
   if (anchor && page.anchors && !page.anchors.has(anchor)) problems.push(`anchor #${anchor} not on the page`);
   if (textFragment && !containsQuote(page.text, textFragment)) problems.push('text fragment not on the page');
@@ -323,7 +325,7 @@ async function main() {
       page = (await renderPage(args.dump, args.playwright)) ?? page;
     }
     console.log(`# ${page.title ?? ''}\n# via ${page.via}, HTTP ${page.status}, date: ${page.date ?? 'none found'}\n# ${page.finalUrl ?? args.dump}\n`);
-    console.log(page.text ?? page.error);
+    console.log(page.text ?? `can't connect (${page.error}); ${NO_CONNECTION}`);
     await (await browserPromise)?.close();
     return;
   }
