@@ -10,6 +10,10 @@ My agent skills, installable as one Claude Code plugin or one skill at a time.
 - **[record-video](docs/engineering/record-video.md)**: Record real browser video of a UI interaction, with side-by-side before/after comparisons and a slow-motion replay.
 - **[open-in-jetbrains](docs/engineering/open-in-jetbrains.md)**: Open a repo, branch, ticket, or exact file and line in Rider, WebStorm, or another JetBrains IDE, using a fresh git worktree instead of switching your checkout.
 
+### Research
+
+- **[hard-evidence](docs/research/hard-evidence.md)**: Answer "prove it" with a verdict and receipts: live-checked links to the highest-authority source, each with a verbatim quote.
+
 ## Install
 
 Claude Code, the whole set as one plugin:
