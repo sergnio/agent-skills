@@ -1,7 +1,7 @@
 {
   "name": "sergnio-skills",
-  "version": "0.7.1",
-  "description": "Sergio Najera's agent skills: PR attachments, browser video evidence, JetBrains IDE workflows, source-backed proof for claims, price comparisons, and appliance repair.",
+  "version": "0.8.0",
+  "description": "Sergio Najera's agent skills: PR attachments, browser video evidence, raw console and network receipts, JetBrains IDE workflows, source-backed proof for claims, price comparisons, and appliance repair.",
   "author": {
     "name": "Sergio Najera",
     "url": "https://github.com/sergnio"
@@ -18,6 +18,9 @@
     "pull-request",
     "video",
     "playwright",
+    "network",
+    "console",
+    "har",
     "jetbrains",
     "rider",
     "webstorm",
@@ -35,6 +38,7 @@
     "./skills/engineering/upload-image-to-github",
     "./skills/engineering/record-video",
     "./skills/engineering/open-in-jetbrains",
+    "./skills/engineering/browser-proof",
     "./skills/research/hard-evidence",
     "./skills/research/best-deal",
     "./skills/home/appliance-repair"
