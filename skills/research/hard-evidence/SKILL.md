@@ -54,12 +54,16 @@ Every PR, issue, ticket, commit, file, and page the answer mentions is a hyperli
 1. **<claim>** - [Page title](https://example.com/docs#section) (Owner, updated 2026-03-02)
    > exact words from the page
 
+2. **<claim or second source for the same claim>** - [Other page title](https://example.com/other#section) (Owner, updated 2026-03-03)
+   > exact words from the other page
+
 **What this doesn't prove:** the nearest conclusion these receipts stop short of.
 
 **Unverified:** each claim without a passing receipt, and why.
 ```
 
 - **Verdicts:** Confirmed, Refuted, Partly true, or Unproven. Weigh receipts against the claim as hard as receipts for it, whichever way the user leans, and include the strongest counter-receipt found. When the question isn't true-or-false ("what do I need?"), the first line answers it directly instead.
-- **One link per quote:** each quote sits directly under the link it came from, counter-receipts included.
+- **One receipt per item:** use a claim line with one link and its date, then the quote on the very next line, counter-receipts included.
+- **Spacing:** put exactly one blank line between numbered items, with no blank lines, nested bullets, or extra paragraphs inside an item.
 - **Dates:** date every source. On fast-moving facts (prices, policies, versions, statistics), mark a source older than 12 months "(dated)" and keep it if it's still the highest rung.
-- **Length:** the quotes carry the answer; the prose around each is one line.
+- **Length:** keep any explanation to one short sentence on the claim line and give each additional source its own numbered item.
