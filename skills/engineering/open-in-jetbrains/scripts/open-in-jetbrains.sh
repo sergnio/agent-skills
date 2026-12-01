@@ -45,6 +45,9 @@ TARGETS=()
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    --repo|--branch) [[ $# -ge 2 ]] || { echo "error: $1 needs a value" >&2; exit 3; } ;;
+  esac
+  case "$1" in
     --repo) REPO="${2/#\~/$HOME}"; shift 2 ;;
     --branch) BRANCH="$2"; shift 2 ;;
     *) TARGETS+=("$1"); shift ;;
