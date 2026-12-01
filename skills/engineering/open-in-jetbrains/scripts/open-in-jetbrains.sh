@@ -121,7 +121,8 @@ copy_missing_local_config() {
 CHECKOUT="$ROOT"
 
 if [[ -n "$BRANCH" ]]; then
-  IFS=$'\t' read -r kind match BRANCH <<< "$(resolve_branch "$BRANCH")"
+  resolved="$(resolve_branch "$BRANCH")"
+  IFS=$'\t' read -r kind match BRANCH <<< "$resolved"
   MAIN_CHECKOUT="$(git -C "$ROOT" worktree list --porcelain | sed -n '1s/^worktree //p')"
   if [[ "$kind" == "worktree" ]]; then
     CHECKOUT="$match"
