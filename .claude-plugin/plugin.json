@@ -1,7 +1,7 @@
 {
   "name": "sergnio-skills",
-  "version": "0.4.0",
-  "description": "Sergio Najera's agent skills, starting with attaching screenshots, GIFs, and screen recordings to GitHub PRs and issues.",
+  "version": "0.5.0",
+  "description": "Sergio Najera's agent skills: PR attachments, browser video evidence, JetBrains IDE workflows, and source-backed proof for claims.",
   "author": {
     "name": "Sergio Najera",
     "url": "https://github.com/sergnio"
@@ -9,10 +9,28 @@
   "homepage": "https://github.com/sergnio/agent-skills",
   "repository": "https://github.com/sergnio/agent-skills",
   "license": "MIT",
-  "keywords": ["github", "gh", "attachments", "screenshots", "gif", "pull-request", "video", "playwright", "jetbrains", "rider", "webstorm", "worktree"],
+  "keywords": [
+    "github",
+    "gh",
+    "attachments",
+    "screenshots",
+    "gif",
+    "pull-request",
+    "video",
+    "playwright",
+    "jetbrains",
+    "rider",
+    "webstorm",
+    "worktree",
+    "evidence",
+    "citations",
+    "sources",
+    "fact-check"
+  ],
   "skills": [
     "./skills/engineering/upload-image-to-github",
     "./skills/engineering/record-video",
-    "./skills/engineering/open-in-jetbrains"
+    "./skills/engineering/open-in-jetbrains",
+    "./skills/research/hard-evidence"
   ]
 }
