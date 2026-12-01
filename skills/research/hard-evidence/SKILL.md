@@ -51,11 +51,14 @@ Every PR, issue, ticket, commit, file, and page the answer mentions is a hyperli
 ```markdown
 **Verdict: Confirmed** - one sentence answering the question.
 
-1. **<claim>** - [Page title](https://example.com/docs#section) (Owner, updated 2026-03-02)
-   > exact words from the page
+1. **<claim>** - [Page title](https://example.com/docs#section) (Owner, updated 2026-03-02)  
+   ▎ exact words from the page  
+    
 
-2. **<claim or second source for the same claim>** - [Other page title](https://example.com/other#section) (Owner, updated 2026-03-03)
-   > exact words from the other page
+2. **<claim or second source for the same claim>** - [Other page title](https://example.com/other#section) (Owner, updated 2026-03-03)  
+   ▎ exact words from the other page
+   - optional note tying the quote to the claim  
+    
 
 **What this doesn't prove:** the nearest conclusion these receipts stop short of.
 
@@ -64,6 +67,8 @@ Every PR, issue, ticket, commit, file, and page the answer mentions is a hyperli
 
 - **Verdicts:** Confirmed, Refuted, Partly true, or Unproven. Weigh receipts against the claim as hard as receipts for it, whichever way the user leans, and include the strongest counter-receipt found. When the question isn't true-or-false ("what do I need?"), the first line answers it directly instead.
 - **One receipt per item:** use a claim line with one link and its date, then the quote on the very next line, counter-receipts included.
-- **Spacing:** put exactly one blank line between numbered items, with no blank lines, nested bullets, or extra paragraphs inside an item.
+- **Quote line:** start it with a literal `▎ `, never a `>` quote block, because the terminal pulls `>` out of the numbered item.
+- **Spacing:** end the claim line and each item's last line with two spaces, then add a spacer line of three spaces and a non-breaking space (U+00A0), so the terminal keeps the gap between items.
+- **Notes:** at most three `- ` bullets right under the quote, only when the quote alone doesn't show how it proves the claim.
 - **Dates:** date every source. On fast-moving facts (prices, policies, versions, statistics), mark a source older than 12 months "(dated)" and keep it if it's still the highest rung.
-- **Length:** keep any explanation to one short sentence on the claim line and give each additional source its own numbered item.
+- **Length:** keep the claim line to one short sentence and give each additional source its own numbered item.

@@ -20,16 +20,17 @@ function plainQuote(text) {
     .trim();
 }
 
-/** Pairs each blockquote with the closest link above it; quotes with no link above count as unchecked. */
+/** Pairs each quote line (`▎` or `>`) with the closest link above it; quotes with no link above count as unchecked. */
 export function receiptsIn(answer) {
   const receipts = [];
   const unlinked = { url: null, quotes: [] };
+  const QUOTE_LINE = /^[▎>]/;
   const lines = answer.split('\n');
   for (let i = 0; i < lines.length; i += 1) {
-    if (lines[i].trim().startsWith('>')) {
+    if (QUOTE_LINE.test(lines[i].trim())) {
       const block = [];
-      while (i < lines.length && lines[i].trim().startsWith('>')) {
-        block.push(lines[i].trim().replace(/^>\s*/, ''));
+      while (i < lines.length && QUOTE_LINE.test(lines[i].trim())) {
+        block.push(lines[i].trim().replace(/^[▎>]\s*/, '').trim());
         i += 1;
       }
       i -= 1;
@@ -67,26 +68,31 @@ function finalAnswer(run) {
   return run.graders.find((grader) => grader.judgeVotes && grader.evidence)?.evidence;
 }
 
-const resultFile = process.argv[2];
-if (!resultFile) {
-  console.log('Usage: node check-answers.mjs <aggregate-result.json from claude plugin eval>');
-  process.exit(2);
-}
-const result = JSON.parse(readFileSync(resultFile, 'utf8'));
-const scratch = mkdtempSync(join(tmpdir(), 'check-answers-'));
-try {
-  for (const evalCase of result.cases) {
-    for (const [arm, runs] of Object.entries(evalCase.arms)) {
-      runs.forEach((run, index) => {
-        const answer = finalAnswer(run);
-        const label = `${evalCase.name} ${arm} #${index + 1}`;
-        if (!answer) return console.log(`${label}: no final answer recorded`);
-        const { links, quotes, failures } = checkAnswer(answer, scratch, `${evalCase.name}-${arm}-${index}`);
-        console.log(`${label}: links ${links} live, quotes ${quotes} word-for-word`);
-        for (const line of failures) console.log(`  ${line.trim()}`);
-      });
-    }
+function main() {
+  const resultFile = process.argv[2];
+  if (!resultFile) {
+    console.log('Usage: node check-answers.mjs <aggregate-result.json from claude plugin eval>');
+    process.exitCode = 2;
+    return;
   }
-} finally {
-  rmSync(scratch, { recursive: true, force: true });
+  const result = JSON.parse(readFileSync(resultFile, 'utf8'));
+  const scratch = mkdtempSync(join(tmpdir(), 'check-answers-'));
+  try {
+    for (const evalCase of result.cases) {
+      for (const [arm, runs] of Object.entries(evalCase.arms)) {
+        runs.forEach((run, index) => {
+          const answer = finalAnswer(run);
+          const label = `${evalCase.name} ${arm} #${index + 1}`;
+          if (!answer) return console.log(`${label}: no final answer recorded`);
+          const { links, quotes, failures } = checkAnswer(answer, scratch, `${evalCase.name}-${arm}-${index}`);
+          console.log(`${label}: links ${links} live, quotes ${quotes} word-for-word`);
+          for (const line of failures) console.log(`  ${line.trim()}`);
+        });
+      }
+    }
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
 }
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) main();

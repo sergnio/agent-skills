@@ -24,7 +24,8 @@ claude plugin eval . --ablation with-without --judge-model sonnet --no-publish \
 
 | Grader | Type | Passes when |
 |---|---|---|
-| `verbatim-quotes` | regex | the answer has at least one blockquote |
+| `verbatim-quotes` | regex | the answer has at least one `▎` quote line |
+| `receipt-layout` | regex | a receipt keeps its quote and notes inside the numbered item, with a spacer line after it |
 | `linked-sources` | regex | the answer has at least one markdown link |
 | `verdict-first` | regex | the answer states a verdict |
 | `states-limits` | LLM | it says what the evidence doesn't prove and flags anything unchecked |

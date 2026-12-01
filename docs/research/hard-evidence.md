@@ -24,18 +24,21 @@ Say `strict` (or ask for extra scrutiny) to require two independent sources for 
 
 ## Answer format
 
-Each numbered item has only a claim line with one link and its date, followed immediately by its quote.
-Put exactly one blank line between items, with no blank lines, nested bullets, or extra paragraphs inside them.
-Keep any explanation to one short sentence on the claim line and give each additional source its own numbered item.
+Each numbered item is a claim line with one link and its date, the quote right under it on a `▎` line, and up to three note bullets.
+Lines end with two spaces and each item ends with a spacer line holding a non-breaking space, so the terminal keeps every item in one block with a gap before the next.
+Every case in [`evals/hard-evidence`](../../evals/hard-evidence) grades this layout with its `receipt-layout` grader.
 
 ```markdown
 **Verdict: Confirmed** - one sentence answering the question.
 
-1. **<claim>** - [Page title](https://example.com/docs#section) (Owner, updated 2026-03-02)
-   > exact words from the page
+1. **<claim>** - [Page title](https://example.com/docs#section) (Owner, updated 2026-03-02)  
+   ▎ exact words from the page  
+    
 
-2. **<claim or second source for the same claim>** - [Other page title](https://example.com/other#section) (Owner, updated 2026-03-03)
-   > exact words from the other page
+2. **<claim or second source for the same claim>** - [Other page title](https://example.com/other#section) (Owner, updated 2026-03-03)  
+   ▎ exact words from the other page
+   - optional note tying the quote to the claim  
+    
 
 **What this doesn't prove:** the nearest conclusion these receipts stop short of.
 
