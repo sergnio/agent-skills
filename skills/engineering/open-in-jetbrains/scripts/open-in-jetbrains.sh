@@ -6,10 +6,10 @@
 # clion, datagrip, rustrover, or studio. macOS only.
 #
 # Opens things in a JetBrains IDE:
-#   no target            -> the project: Rider opens the single *.sln at the checkout root
-#                           (else the folder), other IDEs open the checkout folder
-#   path/to/file:44      -> that file at line 44 (paths relative to the checkout root)
-#   path/to/dir-or-file  -> that path
+#   no target            -> the checkout project; Rider prefers a root *.sln and
+#                           chooses the solution with the most projects at that level
+#   path/to/file[:44]    -> open the project first, then the file at the optional line
+#   path/to/project      -> select an explicit Rider *.sln or open a directory by itself
 #
 # --branch picks the checkout first. It matches branch names and worktree folder names
 # (e.g. PROJ-123), exact matches first, then a single partial match. A matching worktree is
@@ -147,21 +147,32 @@ if [[ -n "$BRANCH" ]]; then
   copy_missing_local_config "$MAIN_CHECKOUT" "$CHECKOUT"
 fi
 
-if [[ "${#TARGETS[@]}" -eq 0 ]]; then
-  TARGETS=("$CHECKOUT")
-  if [[ "$IDE" == "rider" ]]; then
-    solutions=("$CHECKOUT"/*.sln)
-    if [[ -e "${solutions[0]}" && "${#solutions[@]}" -eq 1 ]]; then
-      TARGETS=("${solutions[0]}")
-    elif [[ -e "${solutions[0]}" ]]; then
-      echo "Multiple solutions in $CHECKOUT, pass one as a target:" >&2
-      printf '  %s\n' "${solutions[@]##*/}" >&2
-      exit 2
+rider_project() (
+  cd "$CHECKOUT"
+  shopt -s nullglob
+  local solution largest="" count most=-1
+  local root_solutions=(./*.sln)
+  while IFS= read -r -d '' solution; do
+    [[ -f "$solution" ]] || continue
+    count="$(awk '/^Project\(/ && !/^Project\("\{2150E333-/ { count++ } END { print count+0 }' "$solution")"
+    if (( count > most )); then
+      largest="$solution"
+      most="$count"
     fi
-  fi
-fi
+  done < <(
+    if [[ "${#root_solutions[@]}" -gt 0 ]]; then
+      printf '%s\0' "${root_solutions[@]}"
+    else
+      git ls-files --cached --others --exclude-standard -z -- '*.sln'
+    fi
+  )
+  printf '%s\n' "$CHECKOUT${largest:+/${largest#./}}"
+)
 
-for target in "${TARGETS[@]}"; do
+project=""
+file_args=()
+file_labels=()
+for target in "${TARGETS[@]+"${TARGETS[@]}"}"; do
   target="${target/#\~/$HOME}"
   line=""
   if [[ "$target" =~ ^(.+):([0-9]+)$ ]]; then
@@ -173,17 +184,35 @@ for target in "${TARGETS[@]}"; do
     echo "error: $target does not exist" >&2
     exit 1
   fi
-  label="${target#"$CHECKOUT"/}"
-  [[ "$target" == "$CHECKOUT" ]] && label="$CHECKOUT"
-  if [[ -n "$line" ]]; then
-    if ! command -v "$IDE" >/dev/null; then
-      echo "error: opening at a line needs the '$IDE' shell launcher on PATH (JetBrains Toolbox > Settings > Tools > Shell scripts)" >&2
+  if [[ -d "$target" ]]; then
+    if [[ -n "$line" || "${#TARGETS[@]}" -ne 1 ]]; then
+      echo "error: pass a directory by itself to open it as a project" >&2
       exit 3
     fi
-    nohup "$IDE" --line "$line" "$target" >/dev/null 2>&1 &
-    echo "Opened $label:$line in $APP"
+    project="$target"
+  elif [[ "$IDE" == "rider" && "$target" == *.sln && -z "$line" && -z "$project" ]]; then
+    project="$target"
   else
-    open -a "$APP" "$target"
-    echo "Opened $label in $APP"
+    # Line 0 requests an editor tab without moving the caret.
+    file_args+=(--line "${line:-0}" "$target")
+    file_labels+=("${target#"$CHECKOUT"/}${line:+:$line}")
   fi
+done
+
+if [[ -z "$project" ]]; then
+  project="$CHECKOUT"
+  if [[ "$IDE" == "rider" ]]; then
+    project="$(rider_project)"
+  fi
+fi
+
+if [[ "${#file_labels[@]}" -eq 0 ]]; then
+  open -a "$APP" "$project"
+else
+  # JetBrains opens the project before processing the subsequent editor arguments.
+  open -na "$APP" --args "$project" "${file_args[@]}"
+fi
+echo "Opened ${project#"$CHECKOUT"/} in $APP"
+for label in "${file_labels[@]+"${file_labels[@]}"}"; do
+  echo "Opened $label in $APP"
 done
