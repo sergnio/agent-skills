@@ -12,6 +12,7 @@ My agent skills, installable as one Claude Code plugin or one skill at a time.
 
 ### Research
 
+- **[best-deal](docs/research/best-deal.md)**: Find the lowest verified price for one or more items after discounts and shipping.
 - **[hard-evidence](docs/research/hard-evidence.md)**: Answer "prove it" with a verdict and receipts: live-checked links to the highest-authority source, each with a verbatim quote.
 
 ## Install
