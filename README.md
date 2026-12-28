@@ -15,6 +15,10 @@ My agent skills, installable as one Claude Code plugin or one skill at a time.
 - **[best-deal](docs/research/best-deal.md)**: Find the lowest verified price for one or more items after discounts and shipping.
 - **[hard-evidence](docs/research/hard-evidence.md)**: Answer "prove it" with a verdict and receipts: live-checked links to the highest-authority source, each with a verbatim quote.
 
+### Home
+
+- **[appliance-repair](docs/home/appliance-repair.md)**: Diagnose a broken home appliance, find its model tag and manuals, and match the exact replacement part.
+
 ## Install
 
 Claude Code, the whole set as one plugin:
