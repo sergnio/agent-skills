@@ -1,7 +1,7 @@
 {
   "name": "sergnio-skills",
-  "version": "0.6.0",
-  "description": "Sergio Najera's agent skills: PR attachments, browser video evidence, JetBrains IDE workflows, and source-backed proof for claims.",
+  "version": "0.6.1",
+  "description": "Sergio Najera's agent skills: PR attachments, browser video evidence, JetBrains IDE workflows, source-backed proof for claims, and price comparisons.",
   "author": {
     "name": "Sergio Najera",
     "url": "https://github.com/sergnio"
