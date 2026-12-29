@@ -1,6 +1,6 @@
 {
   "name": "sergnio-skills",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "Sergio Najera's agent skills: PR attachments, browser video evidence, JetBrains IDE workflows, source-backed proof for claims, price comparisons, and appliance repair.",
   "author": {
     "name": "Sergio Najera",
@@ -26,6 +26,9 @@
     "citations",
     "sources",
     "fact-check",
+    "price-comparison",
+    "deals",
+    "shopping",
     "appliance-repair"
   ],
   "skills": [
