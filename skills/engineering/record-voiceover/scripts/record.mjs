@@ -7,6 +7,7 @@ import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { fail, loadPlaywright, parseArgs, run } from '../../record-video/scripts/lib.mjs';
+import { cropOf, even, FPS, videoGraph } from './video-graph.mjs';
 
 const HELP = `Usage: record.mjs --url URL --scenario FILE.mjs --out DIR [options]
 
@@ -36,7 +37,6 @@ several runs side by side.`;
 
 const S = 'record-voiceover';
 const SCRIPTS = dirname(fileURLToPath(import.meta.url));
-const FPS = 30;
 const MIN_MACOS = 15;
 const args = parseArgs(S, process.argv.slice(2), { flags: ['start-voiceover', 'audio', 'force'] });
 if (args.help) {
@@ -215,8 +215,6 @@ if (failure) fail(S, failure.message);
 
 const probeDuration = (file) =>
   Number(run(S, 'ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file]).trim());
-const even = (n) => Math.round(n / 2) * 2;
-const cropOf = ({ width: w, height: h, x, y }) => `crop=${even(w)}:${even(h)}:${even(x)}:${even(y)}`;
 const duration = probeDuration(rawVideo);
 const outWidth = even(ready.window.width / ready.scale);
 
@@ -237,22 +235,11 @@ const audio = !args.audio ? 'off' : muted ? 'muted' : audioLevel > -60 ? 'captur
 const inputs = ['-i', rawVideo, ...(audio === 'captured' ? ['-i', rawAudio] : [])];
 const firstLabel = inputs.length / 2;
 const labelInputs = labels.flatMap((png) => ['-loop', '1', '-framerate', String(FPS), '-i', png]);
-const [title, idle, captionTitle, ...stepLabels] = labels.map((_, i) => `[${firstLabel + i}:v]`);
-const stepOverlays = steps.map(({ t }, i) => {
-  const end = steps[i + 1]?.t ?? duration;
-  return `${stepLabels[i]}overlay=enable='between(t,${t},${end})'[k${i}]`;
-});
-const graph = [
-  `[0:v]fps=${FPS},split[w][c]`,
-  `[w]${cropOf(ready.window)},scale=${outWidth}:-2[win]`,
-  `[c]${cropOf(ready.captionPanel)},scale=${outWidth}:-2[cap]`,
-  ...stepOverlays.map((overlay, i) => `${i ? `[k${i - 1}]` : idle}${overlay}`),
-  `${title}[win]${steps.length ? `[k${steps.length - 1}]` : idle}${captionTitle}[cap]vstack=5,format=yuv420p[out]`,
-];
+const graph = videoGraph({ window: ready.window, captionPanel: ready.captionPanel, outWidth, steps, duration, firstLabel });
 const video = join(outDir, 'voiceover.mp4');
 run(S, 'ffmpeg', [
   '-y', '-hide_banner', '-loglevel', 'error', ...inputs, ...labelInputs,
-  '-filter_complex', graph.join(';'), '-map', '[out]', ...(audio === 'captured' ? ['-map', '1:a', '-c:a', 'aac'] : []),
+  '-filter_complex', graph, '-map', '[out]', ...(audio === 'captured' ? ['-map', '1:a', '-c:a', 'aac'] : []),
   '-t', duration.toFixed(3), '-r', String(FPS), '-c:v', 'libx264', '-crf', '20', '-movflags', '+faststart', video,
 ]);
 const [videoWidth, videoHeight] = run(S, 'ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', video])
