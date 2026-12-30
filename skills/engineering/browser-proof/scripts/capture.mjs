@@ -3,7 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { parseArgs } from 'node:util';
+import { inspect, parseArgs } from 'node:util';
 
 const { values: args } = parseArgs({
   options: {
@@ -91,16 +91,17 @@ const requestDetails = ({ method, query, body, bodyBase64, form = [] }) => {
   );
 };
 
-/** Serializes a console message's arguments so objects keep their contents. */
-const serializeConsole = async (message) => {
-  const parts = await Promise.all(
-    message.args().map((arg) => arg.jsonValue().catch(() => arg.toString()))
-  );
-  const text = parts
-    .map((part) => (typeof part === 'string' ? part : JSON.stringify(part)))
-    .join(' ')
-    .trim();
-  return text && text !== '{}' ? text : message.text();
+/** Writes out a console argument in full when it is an object with contents, or as the browser previews it. */
+const expandArg = async (arg) => {
+  const value = await arg.jsonValue().catch(() => undefined);
+  const hasContents = typeof value === 'object' && value !== null && Object.keys(value).length > 0;
+  if (!hasContents) return arg.toString();
+  return inspect(value, { depth: null, maxArrayLength: null, maxStringLength: null, breakLength: Infinity, compact: true });
+};
+
+/** Adds a console message's arguments to its event, leaving the original text untouched. */
+const attachArgs = async (event, message) => {
+  event.args = await Promise.all(message.args().map(expandArg));
 };
 
 await mkdir(outDir, { recursive: true });
@@ -116,7 +117,7 @@ const otherPage = (source) => (source && source !== page ? { page: source.url() 
 
 context.on('console', (message) => {
   const event = record(`console.${message.type()}`, message.text(), otherPage(message.page()));
-  pendingConsole.push(serializeConsole(message).then((text) => (event.text = text)));
+  pendingConsole.push(attachArgs(event, message));
 });
 context.on('weberror', (webError) => {
   const error = webError.error();
@@ -168,7 +169,10 @@ await browser.close();
 
 const timeline = events.map((event) => {
   const head = `${event.time.slice(11, 23)}  ${event.kind.padEnd(14)} ${event.text}${event.page ? `  [${event.page}]` : ''}`;
-  return event.kind === 'request' ? [head, ...requestDetails(event)].join('\n') : head;
+  if (event.kind === 'request') return [head, ...requestDetails(event)].join('\n');
+  const args = event.args?.join(' ');
+  if (args && args !== event.text) return `${head}\n${' '.repeat(29)}${'args'.padEnd(12)}${args}`;
+  return head;
 });
 await writeFile(join(outDir, 'timeline.txt'), `${timeline.join('\n')}\n`);
 await writeFile(join(outDir, 'events.jsonl'), events.map((e) => JSON.stringify(e)).join('\n') + '\n');

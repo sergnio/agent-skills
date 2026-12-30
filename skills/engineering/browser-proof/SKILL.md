@@ -26,7 +26,7 @@ The deliverable is **receipts**: raw, timestamped console lines and network requ
 ## Output files
 
 - `timeline.txt` - marks, console messages, and matched requests/responses, merged in time order. Lines from a popup or second tab end with that page's URL in brackets. The file to quote.
-- `events.jsonl` - the same events as JSON, for filtering.
+- `events.jsonl` - the same events as JSON, for filtering. Console events keep the browser's text in `text` and each argument in `args`; objects are written out in full there and on an `args` line in the timeline.
 - `network.har` - every request in the run; opens in Chrome DevTools > Network > Import HAR, so a human can verify independently.
 - `NN-<mark>.png` - main page state at each mark.
 

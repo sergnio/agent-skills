@@ -131,9 +131,36 @@ test('records console messages and page errors from popups, labelled with their 
   const main = events.find(({ text }) => text.includes('main receipt'));
   const popup = events.find(({ text }) => text.includes('popup receipt'));
   const error = events.find(({ kind }) => kind === 'pageerror');
-  assert.equal(main.text, 'main receipt {"a":1}');
+  assert.equal(main.text, 'main receipt {a: 1}');
   assert.equal(popup?.page, `${origin}/popup`);
   assert.equal(error?.page, `${origin}/popup`);
   assert.match(error.text, /popup failure/);
   assert.ok(timeline.includes(`popup receipt  [${origin}/popup]`));
+});
+
+test('keeps the original console text and lists expanded arguments separately', async (t) => {
+  const { events, timeline } = await capture(t, `
+    await page.evaluate(() => {
+      console.log('consent:', undefined);
+      console.log('  padded  ');
+      console.log('empty:', null, '', NaN, new Map([['k', 1]]), () => 1);
+      console.log('deep:', { a: { b: { c: [1, undefined] } } });
+    });`);
+  const [consent, padded, empty, deep] = events.filter(({ kind }) => kind === 'console.log');
+
+  assert.equal(consent.text, 'consent: undefined');
+  assert.deepEqual(consent.args, ['consent:', 'undefined']);
+  assert.match(timeline, /consent: undefined$/m);
+
+  assert.equal(padded.text, '  padded  ');
+  assert.match(timeline, /console\.log {4}  padded  $/m);
+
+  assert.match(empty.text, /^empty: null {2}NaN Map\(1\)/);
+  assert.deepEqual(empty.args.slice(0, 4), ['empty:', 'null', '', 'NaN']);
+  assert.match(empty.args[4], /^Map/);
+  assert.match(empty.args[5], /=> 1/);
+
+  assert.deepEqual(deep.args, ['deep:', '{ a: { b: { c: [ 1, undefined ] } } }']);
+  assert.ok(timeline.includes(deep.args[1]));
+  assert.equal(timeline.match(/ args {8}/g).length, 1);
 });
