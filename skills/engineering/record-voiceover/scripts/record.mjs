@@ -8,6 +8,7 @@ import { createInterface } from 'node:readline';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { fail, loadPlaywright, parseArgs, run } from '../../record-video/scripts/lib.mjs';
 import { cropOf, even, FPS, videoGraph } from './video-graph.mjs';
+import { voiceOverSession } from './voiceover-session.mjs';
 
 const HELP = `Usage: record.mjs --url URL --scenario FILE.mjs --out DIR [options]
 
@@ -64,15 +65,15 @@ const height = Number(args.height ?? 720);
 const rawVideo = join(outDir, 'raw.mp4');
 const scratch = mkdtempSync(join(tmpdir(), 'record-voiceover-'));
 const rawAudio = join(scratch, 'raw-audio.mp4');
-let startedVoiceOver;
+const voiceOver = voiceOverSession({ launch: launchVoiceOver, findPid: voiceOverPid, quit: quitVoiceOver });
 let capture;
 // fail() exits the process, which skips finally blocks, so cleanup runs on exit.
 process.on('exit', () => {
   capture?.kill();
-  quitStartedVoiceOver();
+  voiceOver.quit();
   rmSync(scratch, { recursive: true, force: true });
 });
-for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, (_, number) => process.exit(128 + number));
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, (_, number) => voiceOver.interrupt(128 + number));
 const muted = args.audio && run(S, 'osascript', ['-e', 'output muted of (get volume settings)']).trim() === 'true';
 const wantAudio = args.audio && !muted;
 const helper = buildHelper();
@@ -99,24 +100,13 @@ function voiceOverPid() {
   return result.status === 0 ? Number(result.stdout.trim().split('\n')[0]) : undefined;
 }
 
-async function startVoiceOver() {
-  run(S, 'open', ['/System/Library/CoreServices/VoiceOver.app']);
-  for (let i = 0; i < 50; i += 1) {
-    const pid = voiceOverPid();
-    if (pid) {
-      startedVoiceOver = pid;
-      await new Promise((r) => setTimeout(r, 2500));
-      return;
-    }
-    await new Promise((r) => setTimeout(r, 200));
-  }
-  fail(S, 'VoiceOver did not start');
+function launchVoiceOver() {
+  // Ctrl+C can kill `open` after it has requested the launch, so only the PID lookup decides success.
+  spawnSync('open', ['/System/Library/CoreServices/VoiceOver.app'], { stdio: ['ignore', 'ignore', 'inherit'] });
 }
 
-function quitStartedVoiceOver() {
-  if (!startedVoiceOver) return;
-  spawnSync('kill', [String(startedVoiceOver)]);
-  startedVoiceOver = undefined;
+function quitVoiceOver(pid) {
+  spawnSync('kill', [String(pid)]);
   spawnSync('defaults', ['write', 'com.apple.universalaccess', 'voiceOverOnOffKey', '-int', '0']);
 }
 
@@ -167,7 +157,8 @@ const marks = {};
 try {
   if (!voiceOverPid()) {
     if (!args['start-voiceover']) throw new Error('VoiceOver is off. Turn it on (Cmd+F5) or pass --start-voiceover.');
-    await startVoiceOver();
+    if (!(await voiceOver.start())) throw new Error('VoiceOver did not start');
+    await new Promise((r) => setTimeout(r, 2500));
   }
   const browser = await chromium.launch({
     headless: false,
@@ -209,7 +200,7 @@ try {
 } catch (error) {
   failure = error;
 } finally {
-  quitStartedVoiceOver();
+  voiceOver.quit();
 }
 if (failure) fail(S, failure.message);
 
