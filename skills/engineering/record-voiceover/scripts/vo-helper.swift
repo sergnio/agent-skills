@@ -53,7 +53,13 @@ struct Ready: Encodable {
   let scale: Double
   let display: Rect
   let window: Rect
-  let captionPanel: Rect?
+  let captionPanel: Rect
+}
+
+func captionPanelProblem(panel: CGRect, display: CGRect) -> String? {
+  if display.contains(panel) { return nil }
+  return "VoiceOver caption panel \(panel) is not fully on the main display \(display). "
+    + "Drag the whole panel onto the main display and run again."
 }
 
 func capture() async throws {
@@ -75,9 +81,14 @@ func capture() async throws {
     fail("browser window \(window.frame) is not fully on the main display \(display.frame)")
   }
   // VoiceOver also owns a full-screen cursor overlay; the caption panel is its smallest window.
-  let captionPanel = content.windows
-    .filter { $0.owningApplication?.bundleIdentifier == "com.apple.VoiceOver" && $0.frame.width > 100 }
-    .min(by: { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height })
+  guard
+    let captionPanel = content.windows
+      .filter({ $0.owningApplication?.bundleIdentifier == "com.apple.VoiceOver" && $0.frame.width > 100 })
+      .min(by: { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height })
+  else {
+    fail("VoiceOver caption panel not found. Enable it in VoiceOver Utility > Visuals > Panels and Menus.")
+  }
+  if let problem = captionPanelProblem(panel: captionPanel.frame, display: display.frame) { fail(problem) }
 
   let mode = CGDisplayCopyDisplayMode(display.displayID)
   let scale = Double(mode?.pixelWidth ?? display.width * 2) / Double(display.width)
@@ -112,7 +123,7 @@ func capture() async throws {
     Ready(
       scale: scale, display: rect(display.frame, in: display, scale: scale),
       window: rect(window.frame, in: display, scale: scale),
-      captionPanel: captionPanel.map { rect($0.frame, in: display, scale: scale) }))
+      captionPanel: rect(captionPanel.frame, in: display, scale: scale)))
 
   while readLine() != nil {}
   for stream in streams { try await stream.stopCapture() }
