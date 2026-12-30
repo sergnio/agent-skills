@@ -37,12 +37,15 @@ several runs side by side.`;
 const S = 'record-voiceover';
 const SCRIPTS = dirname(fileURLToPath(import.meta.url));
 const FPS = 30;
+const MIN_MACOS = 15;
 const args = parseArgs(S, process.argv.slice(2), { flags: ['start-voiceover', 'audio', 'force'] });
 if (args.help) {
   console.log(HELP);
   process.exit(0);
 }
 if (process.platform !== 'darwin') fail(S, 'VoiceOver recording needs macOS');
+const macosVersion = run(S, 'sw_vers', ['-productVersion']).trim();
+if (parseInt(macosVersion, 10) < MIN_MACOS) fail(S, `needs macOS ${MIN_MACOS} or later; this Mac has ${macosVersion}`);
 for (const key of ['url', 'scenario', 'out']) if (!args[key]) fail(S, `--${key} is required`);
 const scenarioPath = isAbsolute(args.scenario) ? args.scenario : resolve(args.scenario);
 if (!existsSync(scenarioPath)) fail(S, `scenario not found: ${scenarioPath}`);
@@ -71,6 +74,10 @@ function buildHelper() {
   const hash = createHash('sha256').update(readFileSync(source)).digest('hex').slice(0, 12);
   const binary = join(homedir(), 'Library/Caches/record-voiceover', `vo-helper-${hash}`);
   if (!existsSync(binary)) {
+    const sdkVersion = run(S, 'xcrun', ['--sdk', 'macosx', '--show-sdk-version']).trim();
+    if (parseInt(sdkVersion, 10) < MIN_MACOS) {
+      fail(S, `needs the macOS ${MIN_MACOS} SDK or later, found ${sdkVersion}; update Xcode or its command line tools to version 16 or later`);
+    }
     mkdirSync(dirname(binary), { recursive: true });
     run(S, 'swiftc', ['-O', '-swift-version', '5', source, '-o', binary]);
   }
