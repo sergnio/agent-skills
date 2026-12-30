@@ -175,9 +175,6 @@ try {
     capture = startCapture(browserPid);
     ready = await capture.ready;
     const t0 = Date.now();
-    if (!ready.captionPanel) {
-      throw new Error('VoiceOver caption panel not found. Enable it in VoiceOver Utility > Visuals > Panels and Menus.');
-    }
     const elapsed = () => Number(((Date.now() - t0) / 1000).toFixed(3));
     const step = async (label, action, options = {}) => {
       steps.push({ t: elapsed(), label });

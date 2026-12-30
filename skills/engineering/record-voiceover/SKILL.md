@@ -73,8 +73,8 @@ Permissions:
 
    - `--start-voiceover` starts VoiceOver if it's off. It quits only the VoiceOver it started,
      by PID, and resets `voiceOverOnOffKey`, even if the run fails.
-   - The browser window is moved onto the main display. VoiceOver's caption panel must be on
-     the main display too.
+   - The browser window is moved onto the main display. VoiceOver's whole caption panel must
+     be on the main display too, or the run stops before recording and asks for it to be moved.
 4. **Verify before you show anything.** Read `voiceover-sheet.png` and `transcript.json`. Confirm
    that VoiceOver actually said the thing you're claiming, at the step you expect. Check `audio`
    in the output: `captured`, `silent`, `muted`, or `off`.
