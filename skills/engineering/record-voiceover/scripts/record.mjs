@@ -290,7 +290,7 @@ function maxVolume(file) {
 
 /** Renders title, step, and section labels as PNGs with Chromium, since many ffmpeg builds lack drawtext. */
 async function renderLabels(dir) {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ channel: args.channel });
   try {
     const page = await browser.newPage({ viewport: { width: outWidth, height: 200 } });
     const render = async (name, text, { size = 20, background = '#141414', barHeight = 44 } = {}) => {
