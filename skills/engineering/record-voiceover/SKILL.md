@@ -75,7 +75,8 @@ Permissions:
    ```
 
    - `--start-voiceover` starts VoiceOver if it's off. It quits only the VoiceOver it started,
-     by PID, and resets `voiceOverOnOffKey`, even if the run fails.
+     by PID, and resets `voiceOverOnOffKey`, even if the run fails or is interrupted. Ctrl+C while
+     VoiceOver is still starting can take up to 10 seconds. Don't force kill the run.
    - The browser window is moved onto the main display. VoiceOver's whole caption panel must
      be on the main display too, or the run stops before recording and asks for it to be moved.
 4. **Verify before you show anything.** Read `voiceover-sheet.png` and `transcript.json`. Confirm
