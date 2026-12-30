@@ -1,6 +1,6 @@
 ---
 name: record-voiceover
-description: Record what real macOS VoiceOver announces during a browser interaction, as a labeled MP4 that shows the page, each key step, and VoiceOver's caption panel (plus spoken audio when the Mac isn't muted), with a timestamped text transcript. Use when the user wants screen reader evidence, a VoiceOver video or recording, "what VoiceOver says", or before/after proof of an accessibility fix (dialog names, labels, roles, live regions) that the accessibility tree alone can't prove. macOS only.
+description: Record what real macOS VoiceOver announces during a browser interaction, as a labeled MP4 that shows the page, each key step, and VoiceOver's caption panel (plus system audio if the user agrees to it), with a timestamped text transcript. Use when the user wants screen reader evidence, a VoiceOver video or recording, "what VoiceOver says", or before/after proof of an accessibility fix (dialog names, labels, roles, live regions) that the accessibility tree alone can't prove. macOS only.
 ---
 
 # Record VoiceOver
@@ -10,7 +10,7 @@ steps while VoiceOver is on. It records the screen with ScreenCaptureKit, showin
 browser and VoiceOver, and writes:
 
 - `voiceover.mp4`: title, browser window, a "Step:" strip, and VoiceOver's caption panel, plus
-  audio when it was captured.
+  system audio if you passed `--audio`.
 - `voiceover-sheet.png`: a contact sheet to check the result.
 - `transcript.json`: the caption panel text over time, read with macOS Vision OCR.
 - `frames.txt` and `meta.json`: lets record-video's `compose.mjs` put runs side by side.
@@ -25,8 +25,10 @@ VoiceOver speaks out loud and takes over the machine. The script brings the brow
 and the recording needs it to stay there. Before any run:
 
 - Tell the user, and get an explicit go-ahead and a time when they won't be using the Mac.
-- Ask whether to keep audio. If the Mac is muted, the video has captions only. Never change the
-  volume yourself.
+- Audio is off by default. Before asking about it, explain that it records everything the Mac
+  plays, including calls, music, and notifications from other apps, not only VoiceOver.
+- Pass `--audio` only after the user says yes to that. If they decline or don't answer, record
+  without it. If the Mac is muted, there is no audio either way. Never change the volume yourself.
 - Batch every run into that window. Don't open test browsers repeatedly while they're working.
 
 Permissions:
@@ -77,7 +79,10 @@ Permissions:
      be on the main display too, or the run stops before recording and asks for it to be moved.
 4. **Verify before you show anything.** Read `voiceover-sheet.png` and `transcript.json`. Confirm
    that VoiceOver actually said the thing you're claiming, at the step you expect. Check `audio`
-   in the output: `captured`, `silent`, `muted`, or `off`.
+   in the output: `off`, `muted`, `silent`, or `captured`.
+   - `captured` only means some sound was recorded, not that it was VoiceOver. Before sharing,
+     someone must listen to the whole clip and confirm it has VoiceOver and nothing private. If
+     you can't listen, ask the user to, or record again without `--audio`.
 5. **Before/after** (optional), with the same scenario and `--width`/`--height` for both runs:
 
    ```bash

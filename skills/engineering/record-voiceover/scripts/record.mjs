@@ -12,7 +12,7 @@ const HELP = `Usage: record.mjs --url URL --scenario FILE.mjs --out DIR [options
 
 Records real macOS VoiceOver output while the scenario's run() drives a
 dedicated Chromium window: the browser window, a strip naming each step, and
-VoiceOver's caption panel, plus system audio when the Mac is not muted.
+VoiceOver's caption panel. Audio is off unless you pass --audio.
 prepare() runs first and is NOT recorded.
 
 Options:
@@ -23,7 +23,8 @@ Options:
   --lead-ms MS        Recorded idle time before run() (default 1500)
   --linger-ms MS      Recorded idle time after run() (default 2500)
   --start-voiceover   Start VoiceOver if it is off, and quit it afterwards
-  --no-audio          Don't capture system audio
+  --audio             Also record system audio: everything the Mac plays, not only
+                      VoiceOver. Get the user's consent first
   --channel NAME      Playwright browser channel, e.g. chrome (default: bundled Chromium)
   --playwright DIR    Project dir to load Playwright from (default: cwd)
   --force             Replace DIR if it already exists
@@ -36,7 +37,7 @@ several runs side by side.`;
 const S = 'record-voiceover';
 const SCRIPTS = dirname(fileURLToPath(import.meta.url));
 const FPS = 30;
-const args = parseArgs(S, process.argv.slice(2), { flags: ['start-voiceover', 'no-audio', 'force'] });
+const args = parseArgs(S, process.argv.slice(2), { flags: ['start-voiceover', 'audio', 'force'] });
 if (args.help) {
   console.log(HELP);
   process.exit(0);
@@ -59,8 +60,8 @@ const width = Number(args.width ?? 1000);
 const height = Number(args.height ?? 720);
 const rawVideo = join(outDir, 'raw.mp4');
 const rawAudio = join(outDir, 'raw-audio.mp4');
-const muted = run(S, 'osascript', ['-e', 'output muted of (get volume settings)']).trim() === 'true';
-const wantAudio = !args['no-audio'] && !muted;
+const muted = args.audio && run(S, 'osascript', ['-e', 'output muted of (get volume settings)']).trim() === 'true';
+const wantAudio = args.audio && !muted;
 const helper = buildHelper();
 const { chromium } = loadPlaywright(S, args.playwright);
 
@@ -220,7 +221,7 @@ try {
 
   const labels = await renderLabels(scratch);
   const audioLevel = wantAudio ? maxVolume(rawAudio) : undefined;
-  const audio = muted ? 'muted' : args['no-audio'] ? 'off' : audioLevel > -60 ? 'captured' : 'silent';
+  const audio = !args.audio ? 'off' : muted ? 'muted' : audioLevel > -60 ? 'captured' : 'silent';
   const inputs = ['-i', rawVideo, ...(audio === 'captured' ? ['-i', rawAudio] : [])];
   const firstLabel = inputs.length / 2;
   const labelInputs = labels.flatMap((png) => ['-loop', '1', '-framerate', String(FPS), '-i', png]);

@@ -12,7 +12,9 @@ pressed, and VoiceOver's own caption panel, so reviewers see exactly what a scre
 - For before/after, its output plugs into [record-video](record-video.md)'s `compose.mjs`.
 
 VoiceOver talks out loud and takes over the Mac while it runs, so the agent asks before
-recording. The video includes spoken audio unless the Mac is muted. It needs Screen Recording
+recording. Audio is off by default. With the user's
+consent, `--audio` records everything the Mac plays, not only VoiceOver, so listen to the clip
+before sharing it. It needs Screen Recording
 permission for the terminal, but not Accessibility.
 
 Requires macOS, `node` 22+, `ffmpeg`/`ffprobe`, `swiftc` (Xcode command line tools), Playwright,
