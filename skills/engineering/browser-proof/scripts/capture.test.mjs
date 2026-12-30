@@ -118,3 +118,22 @@ test('says so when the browser exposes no body for a POST', async (t) => {
     await page.evaluate(() => fetch('/collect-200', { method: 'POST' }));`);
   assert.match(timeline, /body +\(none captured\)/);
 });
+
+test('records console messages and page errors from popups, labelled with their page', async (t) => {
+  const { events, timeline, origin } = await capture(t, `
+    await page.evaluate(() => console.log('main receipt', { a: 1 }));
+    const [popup] = await Promise.all([
+      context.waitForEvent('page'),
+      page.evaluate(() => { window.open('/popup'); }),
+    ]);
+    await popup.waitForLoadState();
+    await popup.evaluate(() => { setTimeout(() => { throw new Error('popup failure'); }); });`);
+  const main = events.find(({ text }) => text.includes('main receipt'));
+  const popup = events.find(({ text }) => text.includes('popup receipt'));
+  const error = events.find(({ kind }) => kind === 'pageerror');
+  assert.equal(main.text, 'main receipt {"a":1}');
+  assert.equal(popup?.page, `${origin}/popup`);
+  assert.equal(error?.page, `${origin}/popup`);
+  assert.match(error.text, /popup failure/);
+  assert.ok(timeline.includes(`popup receipt  [${origin}/popup]`));
+});

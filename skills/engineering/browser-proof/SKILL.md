@@ -25,10 +25,10 @@ The deliverable is **receipts**: raw, timestamped console lines and network requ
 
 ## Output files
 
-- `timeline.txt` - marks, console messages, and matched requests/responses, merged in time order. The file to quote.
+- `timeline.txt` - marks, console messages, and matched requests/responses, merged in time order. Lines from a popup or second tab end with that page's URL in brackets. The file to quote.
 - `events.jsonl` - the same events as JSON, for filtering.
 - `network.har` - every request in the run; opens in Chrome DevTools > Network > Import HAR, so a human can verify independently.
-- `NN-<mark>.png` - page state at each mark.
+- `NN-<mark>.png` - main page state at each mark.
 
 ## Reading analytics receipts
 

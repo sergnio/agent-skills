@@ -47,11 +47,15 @@ const outDir = resolve(args.out);
 const matchers = args.match.map((pattern) => new RegExp(pattern));
 const events = [];
 const requestIds = new Map();
+const pendingConsole = [];
 let markCount = 0;
 
 /** Records one timeline event with a wall-clock timestamp. */
-const record = (kind, text, extra = {}) =>
-  events.push({ time: new Date().toISOString(), kind, text, ...extra });
+const record = (kind, text, extra = {}) => {
+  const event = { time: new Date().toISOString(), kind, text, ...extra };
+  events.push(event);
+  return event;
+};
 
 /** Returns true when a request URL matches any --match pattern. */
 const isMatched = (url) => matchers.some((matcher) => matcher.test(url));
@@ -107,12 +111,17 @@ const context = await browser.newContext({
 });
 const page = await context.newPage();
 
-page.on('console', async (message) => {
-  const time = new Date().toISOString();
-  const text = await serializeConsole(message);
-  events.push({ time, kind: `console.${message.type()}`, text });
+/** Returns the URL of the page an event came from, or nothing for the main page. */
+const otherPage = (source) => (source && source !== page ? { page: source.url() } : {});
+
+context.on('console', (message) => {
+  const event = record(`console.${message.type()}`, message.text(), otherPage(message.page()));
+  pendingConsole.push(serializeConsole(message).then((text) => (event.text = text)));
 });
-page.on('pageerror', (error) => record('pageerror', error.message));
+context.on('weberror', (webError) => {
+  const error = webError.error();
+  record('pageerror', error?.message ?? String(error), otherPage(webError.page()));
+});
 context.on('request', (request) => {
   if (!isMatched(request.url())) return;
   const id = requestIds.size + 1;
@@ -153,12 +162,12 @@ try {
   failure = error;
   record('capture-error', (error.stack ?? String(error)).replace(/\x1b\[[0-9;]*m/g, ''));
 }
+await Promise.all(pendingConsole);
 await context.close();
 await browser.close();
 
-events.sort((a, b) => a.time.localeCompare(b.time));
 const timeline = events.map((event) => {
-  const head = `${event.time.slice(11, 23)}  ${event.kind.padEnd(14)} ${event.text}`;
+  const head = `${event.time.slice(11, 23)}  ${event.kind.padEnd(14)} ${event.text}${event.page ? `  [${event.page}]` : ''}`;
   return event.kind === 'request' ? [head, ...requestDetails(event)].join('\n') : head;
 });
 await writeFile(join(outDir, 'timeline.txt'), `${timeline.join('\n')}\n`);
