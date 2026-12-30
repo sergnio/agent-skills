@@ -46,6 +46,7 @@ const chromium = loadChromium(args.playwright);
 const outDir = resolve(args.out);
 const matchers = args.match.map((pattern) => new RegExp(pattern));
 const events = [];
+const requestIds = new Map();
 let markCount = 0;
 
 /** Records one timeline event with a wall-clock timestamp. */
@@ -94,18 +95,24 @@ page.on('console', async (message) => {
 page.on('pageerror', (error) => record('pageerror', error.message));
 context.on('request', (request) => {
   if (!isMatched(request.url())) return;
-  record('request', `${request.method()} ${request.url().split('?')[0]}`, {
+  const id = requestIds.size + 1;
+  requestIds.set(request, id);
+  record('request', `#${id} ${request.method()} ${request.url().split('?')[0]}`, {
+    id,
     params: decodeParams(request),
   });
 });
-context.on('requestfinished', async (request) => {
-  if (!isMatched(request.url())) return;
-  const response = await request.response();
-  record('response', `${response?.status() ?? 'no response'} ${request.url().split('?')[0]}`);
+context.on('response', (response) => {
+  const id = requestIds.get(response.request());
+  if (!id) return;
+  const status = response.status();
+  record('response', `#${id} ${status} ${response.url().split('?')[0]}`, { id, status });
 });
 context.on('requestfailed', (request) => {
-  if (!isMatched(request.url())) return;
-  record('requestfailed', `${request.failure()?.errorText} ${request.url().split('?')[0]}`);
+  const id = requestIds.get(request);
+  if (!id) return;
+  const error = request.failure()?.errorText;
+  record('requestfailed', `#${id} ${error} ${request.url().split('?')[0]}`, { id, error });
 });
 
 /** Adds a marker line to the timeline and screenshots the page at that moment. */

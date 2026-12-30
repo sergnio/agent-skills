@@ -33,5 +33,6 @@ The deliverable is **receipts**: raw, timestamped console lines and network requ
 ## Reading analytics receipts
 
 - A response `204` on `/g/collect` means Google accepted the hit; it does not prove it was stored or shown in reports.
+- Chromium often logs `requestfailed ... net::ERR_ABORTED` right after a `204`, because there is no body to load. The `response` line with the same `#id` is the proof the server answered.
 - `en=` is the event name, `tid=` the property, `gcs=G1-1` analytics consent granted, `G1-0` denied (cookieless ping).
 - GA batches hits, so a request a few seconds after a mark can carry events recorded before it. Attribute each `en=` to the console line that produced it, not to the nearest mark.
