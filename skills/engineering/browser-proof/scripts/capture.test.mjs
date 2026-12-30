@@ -78,3 +78,43 @@ test('keeps a failed transfer separate from the status that came before it', asy
   assert.equal(response.status, 200);
   assert.equal(failed.id, response.id);
 });
+
+test('keeps every query and body value in both output files', async (t) => {
+  const { events, timeline, origin } = await capture(t, `
+    await page.evaluate(async () => {
+      const post = (body, type) =>
+        fetch('/collect-200', { method: 'POST', body, headers: { 'content-type': type } });
+      await fetch('/collect-200?term=one&term=two%20words');
+      await post('event=first&item=a&item=b', 'application/x-www-form-urlencoded');
+      await post('{"event":"json-receipt","query":"a=b"}', 'application/json');
+      await post('en=page_view&ep=1\\nen=scroll&ep=2', 'text/plain');
+      await post(new Uint8Array([255, 254, 0, 1]), 'application/octet-stream');
+    });`);
+  const [query, form, json, batch, binary] = events.filter(({ kind }) => kind === 'request');
+
+  assert.equal(query.url, `${origin}/collect-200?term=one&term=two%20words`);
+  assert.deepEqual(query.query, [['term', 'one'], ['term', 'two words']]);
+  assert.match(timeline, /collect-200\?term=one&term=two%20words/);
+  assert.match(timeline, /term=one & term=two words/);
+
+  assert.equal(form.body, 'event=first&item=a&item=b');
+  assert.deepEqual(form.form, [[['event', 'first'], ['item', 'a'], ['item', 'b']]]);
+  assert.match(timeline, /event=first & item=a & item=b/);
+
+  assert.equal(json.body, '{"event":"json-receipt","query":"a=b"}');
+  assert.equal(json.form, undefined);
+  assert.ok(timeline.includes(json.body));
+
+  assert.deepEqual(batch.form, [
+    [['en', 'page_view'], ['ep', '1']],
+    [['en', 'scroll'], ['ep', '2']],
+  ]);
+  assert.equal(binary.bodyBase64, '//4AAQ==');
+  assert.ok(timeline.includes('//4AAQ=='));
+});
+
+test('says so when the browser exposes no body for a POST', async (t) => {
+  const { timeline } = await capture(t, `
+    await page.evaluate(() => fetch('/collect-200', { method: 'POST' }));`);
+  assert.match(timeline, /body +\(none captured\)/);
+});

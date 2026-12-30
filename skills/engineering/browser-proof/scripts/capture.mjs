@@ -56,15 +56,35 @@ const record = (kind, text, extra = {}) =>
 /** Returns true when a request URL matches any --match pattern. */
 const isMatched = (url) => matchers.some((matcher) => matcher.test(url));
 
-/** Splits a request into its decoded parameter sets: the URL query plus one per POST body line. */
-const decodeParams = (request) => {
-  const url = new URL(request.url());
-  const sets = [Object.fromEntries(url.searchParams)];
-  const body = request.postData() ?? '';
-  for (const line of body.split('\n').filter((part) => part.includes('='))) {
-    sets.push(Object.fromEntries(new URLSearchParams(line)));
-  }
-  return sets;
+/** Decodes a body into ordered key/value pairs per line, or returns undefined when it is not form data. */
+const decodeForm = (body) => {
+  const lines = body.split(/\r?\n/).filter(Boolean);
+  if (!lines.length || !lines.every((line) => /^[^\s=&{["<]+=/.test(line))) return undefined;
+  return lines.map((line) => [...new URLSearchParams(line)]);
+};
+
+/** Returns a request's body untouched, as base64 when it is not valid UTF-8 text. */
+const readBody = (request) => {
+  const bytes = request.postDataBuffer();
+  if (!bytes) return {};
+  const body = bytes.toString('utf8');
+  if (!Buffer.from(body, 'utf8').equals(bytes)) return { bodyBase64: bytes.toString('base64') };
+  return { body, form: decodeForm(body) };
+};
+
+/** Formats the detail lines under a request: decoded query, raw body, and decoded form body. */
+const requestDetails = ({ method, query, body, bodyBase64, form = [] }) => {
+  const joinPairs = (pairs) => pairs.map(([key, value]) => `${key}=${value}`).join(' & ');
+  const details = [];
+  if (query.length) details.push(['query', joinPairs(query)]);
+  if (body) details.push(['body', body]);
+  else if (bodyBase64) details.push(['body base64', bodyBase64]);
+  else if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) details.push(['body', '(none captured)']);
+  for (const pairs of form) details.push(['form', joinPairs(pairs)]);
+  const indent = ' '.repeat(29);
+  return details.map(
+    ([label, text]) => `${indent}${label.padEnd(12)}${text.replace(/\r?\n/g, `\n${indent}${' '.repeat(12)}`)}`
+  );
 };
 
 /** Serializes a console message's arguments so objects keep their contents. */
@@ -97,10 +117,10 @@ context.on('request', (request) => {
   if (!isMatched(request.url())) return;
   const id = requestIds.size + 1;
   requestIds.set(request, id);
-  record('request', `#${id} ${request.method()} ${request.url().split('?')[0]}`, {
-    id,
-    params: decodeParams(request),
-  });
+  const method = request.method();
+  const url = request.url();
+  const query = [...new URL(url).searchParams];
+  record('request', `#${id} ${method} ${url}`, { id, method, url, query, ...readBody(request) });
 });
 context.on('response', (response) => {
   const id = requestIds.get(response.request());
@@ -137,13 +157,9 @@ await context.close();
 await browser.close();
 
 events.sort((a, b) => a.time.localeCompare(b.time));
-const timeline = events.map(({ time, kind, text, params }) => {
-  const head = `${time.slice(11, 23)}  ${kind.padEnd(14)} ${text}`;
-  if (!params) return head;
-  const lines = params
-    .filter((set) => Object.keys(set).length)
-    .map((set) => `${' '.repeat(29)}${new URLSearchParams(set).toString()}`);
-  return [head, ...lines].join('\n');
+const timeline = events.map((event) => {
+  const head = `${event.time.slice(11, 23)}  ${event.kind.padEnd(14)} ${event.text}`;
+  return event.kind === 'request' ? [head, ...requestDetails(event)].join('\n') : head;
 });
 await writeFile(join(outDir, 'timeline.txt'), `${timeline.join('\n')}\n`);
 await writeFile(join(outDir, 'events.jsonl'), events.map((e) => JSON.stringify(e)).join('\n') + '\n');

@@ -19,7 +19,7 @@ The deliverable is **receipts**: raw, timestamped console lines and network requ
      --match 'google-analytics\.com/g/collect'
    ```
 
-   `--match` is a regex, repeatable; matched requests get their query and every POST body line decoded into the timeline, plus their status. Add `--headed` to watch. Playwright loads from the current project, `$PLAYWRIGHT_FROM`, or `--playwright <dir>`.
+   `--match` is a regex, repeatable; matched requests keep their raw URL and body in the timeline, with decoded query and form pairs below and the response status under the same `#id`. `body (none captured)` means the browser exposed no body (Blob beacons do this), not that none was sent. Add `--headed` to watch. Playwright loads from the current project, `$PLAYWRIGHT_FROM`, or `--playwright <dir>`.
 4. **Read `timeline.txt`** and confirm every mark ran and the behaviour under test actually happened (the event fired, the search returned). A run where the action silently did not happen is a failed capture: fix the steps and rerun.
 5. **Report** - every claim quotes its receipt verbatim (timestamp, kind, text, and for requests the status) and names the file it came from. State what the receipts cannot show, such as whether a third party stored the data.
 

@@ -6,7 +6,7 @@ timestamped console lines and network requests, saved to disk so you can check t
 
 - `capture.mjs` loads the page, runs a small steps module you (or the agent) write with
   Playwright, and records every console message plus each request matching `--match`. Matched
-  requests get their query string and POST body decoded line by line, with the response status.
+  requests keep their raw URL and body next to a decoded view, with the response status.
 - `mark('label')` in the steps adds a `>>> label` line to the timeline and saves a numbered
   screenshot, so each receipt sits next to the action that caused it.
 - Output: `timeline.txt` (the file to quote), `events.jsonl`, `network.har` (opens in Chrome
