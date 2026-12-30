@@ -1,6 +1,6 @@
 ---
 name: record-voiceover
-description: Record what real macOS VoiceOver announces during a browser interaction, as a labeled MP4 that shows the page, each key step, and VoiceOver's caption panel (plus system audio if the user agrees to it), with a timestamped text transcript. Use when the user wants screen reader evidence, a VoiceOver video or recording, "what VoiceOver says", or before/after proof of an accessibility fix (dialog names, labels, roles, live regions) that the accessibility tree alone can't prove. macOS only.
+description: Record what real macOS VoiceOver announces during a browser interaction, as a labeled MP4 that shows the page, each key step, and VoiceOver's caption panel (plus system audio if the user agrees to it), with a timestamped text transcript. Use when the user wants screen reader evidence, a VoiceOver video or recording, "what VoiceOver says", or before/after proof of an accessibility fix (dialog names, labels, roles, live regions) that the accessibility tree alone can't prove. macOS 15 or later only.
 ---
 
 # Record VoiceOver
@@ -15,8 +15,9 @@ browser and VoiceOver, and writes:
 - `transcript.json`: the caption panel text over time, read with macOS Vision OCR.
 - `frames.txt` and `meta.json`: lets record-video's `compose.mjs` put runs side by side.
 
-It reuses `../record-video/scripts/lib.mjs`, so install both skills together. It needs macOS,
-`node` 22 or later, `ffmpeg`/`ffprobe`, Xcode command line tools (`swiftc`), and Playwright
+It reuses `../record-video/scripts/lib.mjs`, so install both skills together. It needs macOS 15
+or later, `node` 22 or later, `ffmpeg`/`ffprobe`, Xcode or its command line tools version 16 or
+later (`swiftc` with the macOS 15 SDK), and Playwright
 (loaded from the current directory or `--playwright <dir>`). Run it with `--help` for every flag.
 
 ## Before you start: ask the user

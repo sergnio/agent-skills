@@ -17,5 +17,5 @@ consent, `--audio` records everything the Mac plays, not only VoiceOver, so list
 before sharing it. It needs Screen Recording
 permission for the terminal, but not Accessibility.
 
-Requires macOS, `node` 22+, `ffmpeg`/`ffprobe`, `swiftc` (Xcode command line tools), Playwright,
-and the record-video skill.
+Requires macOS 15+, `node` 22+, `ffmpeg`/`ffprobe`, Xcode or its command line tools 16+ (`swiftc`
+with the macOS 15 SDK), Playwright, and the record-video skill.
